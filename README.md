@@ -1,4 +1,3 @@
-
 # Vijeta Sharma
 
 **Senior Full Stack Developer** — React · Next.js · TypeScript · Node.js · Python · FastAPI · PostgreSQL · AWS  
