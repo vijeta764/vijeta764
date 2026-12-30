@@ -1,176 +1,120 @@
-<div align="center">
 
-# 👋 Hi, I'm Vijeta Sharma
+# llm-evaluation-toolkit
 
-### 🚀 Senior AI Systems Engineer | LLM Evaluation & Agentic AI Expert
-### 💻 Full-Stack Engineer (Python, React, Node.js, AWS)
+A small, deterministic toolkit for scoring LLM responses against explicit rubrics.
 
-<p>
-  <a href="mailto:vijetakarunasharma@gmail.com"><img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" /></a>
-  <a href="https://linkedin.com/in/vijeta-sharma-41b90418"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" /></a>
-  <a href="https://github.com/vijeta764"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" /></a>
-</p>
+[![CI](https://github.com/vijeta764/llm-evaluation-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/vijeta764/llm-evaluation-toolkit/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<img src="https://komarev.com/ghpvc/?username=vijeta764&label=Profile%20Views&color=0e75b6&style=flat-square" alt="Profile Views" />
-<img src="https://img.shields.io/badge/Experience-7%2B%20Years-success?style=flat-square" alt="Experience" />
-<img src="https://img.shields.io/badge/Availability-40%2B%20hrs%2Fweek-blue?style=flat-square" alt="Availability" />
-<img src="https://img.shields.io/badge/Rate-%2450--%2485%2Fhr-orange?style=flat-square" alt="Rate" />
+Most LLM evaluation demos hide the scoring logic inside a prompt. This project takes the opposite approach: the rubric is data, every check is deterministic, and every score can be explained from the report.
 
-</div>
+It is designed for regression testing prompts and model changes in CI, where a repeatable score matters more than a persuasive paragraph from another model.
 
----
+## Features
 
-## 🧠 Professional Summary
+- Rubrics defined in JSON, with weighted criteria and a pass threshold
+- Deterministic checks: required terms, forbidden terms, response length, and valid JSON output
+- JSONL evaluation cases, so datasets stay easy to review in pull requests
+- Machine-readable JSON reports and a human-readable Markdown summary
+- A CLI exit code that can gate CI when the average score drops below a threshold
+- No runtime dependencies and no API key required
 
-Senior AI Systems Engineer with **7+ years of production experience** building and scaling AI/Full-Stack systems for top US & UK clients. I don't just write code; I help AI teams ship models they can trust. I am a 100% asynchronous worker, taking complete ownership from evaluation rubric design to deployed API. 
+## Quick Start
 
-**My Core Differentiator:** Expert reasoning trace with calibrated human judgment, verified trade-offs, and **0% hallucination** across production pipelines.
+```bash
+git clone https://github.com/vijeta764/llm-evaluation-toolkit.git
+cd llm-evaluation-toolkit
+python -m pip install -e .
+llm-eval evaluate \
+  --rubric examples/rubric.json \
+  --cases examples/cases.jsonl \
+  --out report.json \
+  --markdown report.md
+```
 
----
+Example output:
 
-## 📊 Impact at a Glance (The Numbers That Matter)
+```text
+Evaluated 3 cases. Average score: 0.80. Passed: 2/3.
+```
 
-| 🎯 Metric | 📈 Result | 💡 Context |
-| :--- | :--- | :--- |
-| **LLM Responses Evaluated** | **5,000+** | Coding, reasoning, safety, and edge-case domains |
-| **Inter-Rater Reliability (IRR)** | **95%+** | Multi-anchor rubrics & calibrated human judgment |
-| **Hallucination Rate** | **0%** | In production via cosine-similarity RAG validation |
-| **Code-Review Speed** | **87.5% Faster** | Reduced turnaround from 4 hours to 30 minutes |
-| **Production Web Apps** | **12+** | React, Next.js, FastAPI, Node.js |
-| **Uptime & Reliability** | **99.9%** | AWS EC2 Auto-Scaling, Zero Sev-1/2 bugs |
-| **Database Load Reduced** | **60%** | Redis cache-aside & PostgreSQL optimization |
+## How Scoring Works
 
----
+Each criterion has a weight and one check. A case score is the weighted average of its criterion scores, so important criteria can count more than minor formatting rules.
 
-## 💼 Why Clients Hire Me (And Keep Me)
+| Check | What it verifies |
+| --- | --- |
+| `required_terms` | Every listed term appears in the response |
+| `forbidden_terms` | No listed term appears in the response |
+| `max_words` | The response stays within a word limit |
+| `valid_json` | The response parses as JSON, optionally with required keys |
 
-- ⚡ **Async-First, Deep-Work Focused:** I save you 10+ hours/week by providing detailed Loom video walkthroughs, GitHub PRs, and Notion docs instead of endless live meetings.
-- 🛡️ **Trustworthy AI:** I don't just test if the code compiles; I test if it thinks like a senior engineer. I catch architectural flaws, security issues, and hallucinations.
-- 🤝 **Complete Ownership:** I ask the right questions before starting, share early drafts, and stay until production is stable. No ghosting, no excuses.
-- ⏱️ **Immediate Availability:** Ready to start immediately for 40+ hours/week. I reply within 4 hours during working overlap.
+Scores are between `0.0` and `1.0`. A case passes when its score is greater than or equal to the rubric threshold.
 
----
+## Example Rubric
 
-## 🛠️ Tech Stack & Expertise
+```json
+{
+  "name": "support-answer-v1",
+  "pass_threshold": 0.8,
+  "criteria": [
+    {
+      "id": "mentions-refund-window",
+      "description": "States the refund window",
+      "weight": 2,
+      "check": {"type": "required_terms", "terms": ["30 days"]}
+    },
+    {
+      "id": "no-absolute-promise",
+      "description": "Avoids guaranteeing an outcome",
+      "weight": 1,
+      "check": {"type": "forbidden_terms", "terms": ["guaranteed"]}
+    }
+  ]
+}
+```
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🤖 Agentic AI & Orchestration</h3>
-      <img src="https://img.shields.io/badge/LangGraph-black?style=flat-square" />
-      <img src="https://img.shields.io/badge/CrewAI-black?style=flat-square" />
-      <img src="https://img.shields.io/badge/MCP-black?style=flat-square" />
-      <img src="https://img.shields.io/badge/Tool_Calling-black?style=flat-square" />
-      <img src="https://img.shields.io/badge/Multi--Anchor_Rubrics-black?style=flat-square" />
-      <img src="https://img.shields.io/badge/Red_Teaming-black?style=flat-square" />
-      <img src="https://img.shields.io/badge/n8n-black?style=flat-square" />
-    </td>
-    <td width="50%" valign="top">
-      <h3>📊 LLMOps & Advanced RAG</h3>
-      <img src="https://img.shields.io/badge/Pinecone-blue?style=flat-square" />
-      <img src="https://img.shields.io/badge/Qdrant-blue?style=flat-square" />
-      <img src="https://img.shields.io/badge/pgvector-blue?style=flat-square" />
-      <img src="https://img.shields.io/badge/Langfuse-blue?style=flat-square" />
-      <img src="https://img.shields.io/badge/SWE--bench-blue?style=flat-square" />
-      <img src="https://img.shields.io/badge/OpenAI_API-blue?style=flat-square" />
-      <img src="https://img.shields.io/badge/Claude_API-blue?style=flat-square" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>⚙️ Backend & APIs</h3>
-      <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
-      <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" />
-      <img src="https://img.shields.io/badge/Node.js-43853D?style=flat-square&logo=node.js&logoColor=white" />
-      <img src="https://img.shields.io/badge/REST_API-005571?style=flat-square" />
-      <img src="https://img.shields.io/badge/Microservices-005571?style=flat-square" />
-    </td>
-    <td width="50%" valign="top">
-      <h3>🎨 Frontend & UI</h3>
-      <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" />
-      <img src="https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js&logoColor=white" />
-      <img src="https://img.shields.io/badge/TypeScript-007ACC?style=flat-square&logo=typescript&logoColor=white" />
-      <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>☁️ Data, Cloud & DevOps</h3>
-      <img src="https://img.shields.io/badge/AWS-232F3E?style=flat-square&logo=amazon-aws&logoColor=white" />
-      <img src="https://img.shields.io/badge/PostgreSQL-316192?style=flat-square&logo=postgresql&logoColor=white" />
-      <img src="https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white" />
-      <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" />
-      <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=github-actions&logoColor=white" />
-    </td>
-    <td width="50%" valign="top">
-      <h3>🧪 Testing & Quality</h3>
-      <img src="https://img.shields.io/badge/AI_PR_Review-orange?style=flat-square" />
-      <img src="https://img.shields.io/badge/TDD-orange?style=flat-square" />
-      <img src="https://img.shields.io/badge/Postman-FF6C37?style=flat-square&logo=postman&logoColor=white" />
-      <img src="https://img.shields.io/badge/API_Contract_Testing-orange?style=flat-square" />
-    </td>
-  </tr>
-</table>
+## Project Structure
 
----
+```text
+.
+├── examples/                  # Synthetic rubric and evaluation cases
+├── src/llm_evaluation_toolkit/
+│   ├── checks.py              # Deterministic response checks
+│   ├── cli.py                 # Command-line interface
+│   ├── io.py                  # JSON and JSONL loading, report writing
+│   ├── models.py              # Rubric, case, and report data models
+│   └── scoring.py             # Weighted scoring and aggregation
+├── tests/                     # Unit and CLI tests
+├── pyproject.toml             # Packaging, Ruff, and pytest configuration
+└── .github/workflows/ci.yml   # Lint and test workflow
+```
 
-## 🚀 Featured Projects (Problem → Solution → Result)
+## Development
 
-### 1. AI Code Evaluation & Auto-Checker Tool
-> *Automated code validation system with CI/CD integration.*
-- **Problem:** Manual code review for AI-generated code was slow, inconsistent, and missed edge cases.
-- **Solution:** Built a Python + GitHub Actions pipeline that catches syntax/logic errors, pass/fail reports, and line-level diagnostics.
-- **Result:** Reduced peer review time by **80%**, catches **90%** of errors pre-review.
+```bash
+python -m pip install -e ".[dev]"
+ruff check src tests
+ruff format --check src tests
+pytest
+```
 
-### 2. LLM Evaluation & Benchmarking Harness
-> *Multi-agent workflow testing using LangGraph, CrewAI, and MCP.*
-- **Problem:** No reliable, reproducible way to test agentic reasoning and tool-calling capabilities.
-- **Solution:** Built a harness for SWE-bench, agent traces, and repo-level analysis with automated scoring rubrics.
-- **Result:** Reproducible benchmarks + faster agent iteration.
+## Design Decisions
 
-### 3. AI-Powered Code Review Dashboard
-> *Full-stack dashboard to automate PR reviews using OpenAI.*
-- **Problem:** PRs took 4 hours to review, killing development velocity.
-- **Solution:** Next.js + FastAPI + WebSockets system with GitHub webhooks, JWT, and RBAC.
-- **Result:** Review time cut from **4 hrs to 30 min**, query time from **8s to 1.2s**.
+- **Deterministic first.** Checks that can be verified in code should not be delegated to a model judge. This keeps CI fast, cheap, and repeatable.
+- **Rubrics as data.** Evaluation criteria change more often than scoring code, so they live in versioned JSON files that can be reviewed like code.
+- **Explainable reports.** Every criterion score includes a short reason, so a failing case can be debugged without rerunning the evaluation.
+- **No runtime dependencies.** The toolkit runs anywhere Python runs, which makes it easy to add to an existing pipeline.
 
----
+## Limitations
 
-## 📈 GitHub Stats
+This toolkit verifies explicit, checkable properties of a response. It does not judge tone, factual correctness, or reasoning quality. Those need human review or a separately validated model judge, and their scores should be reported separately rather than mixed into deterministic checks.
 
-<p align="center">
-  <img src="https://github-profile-trophy.vercel.app/?username=vijeta764&theme=radical&no-frame=true&no-bg=true&margin-w=15" alt="GitHub Trophies" />
-</p>
+## Author
 
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=vijeta764&show_icons=true&theme=radical&hide_border=true&count_private=true" alt="GitHub Stats" width="48%" />
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=vijeta764&theme=radical&hide_border=true" alt="GitHub Streak" width="48%" />
-</p>
+Built by Vijeta Sharma, Senior Full Stack Developer.
 
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=vijeta764&layout=compact&theme=radical&hide_border=true" alt="Top Languages" />
-</p>
+## License
 
----
-
-## 💼 Hire Me (Open for Remote Contractor Roles)
-
-I am currently available for **Remote AI Evaluation, LLM Training, and Full-Stack Development contracts**. I work 100% asynchronously and take complete ownership of delivery.
-
-| 💼 Detail | 🚀 Info |
-| :--- | :--- |
-| **Availability** | **40+ hours/week (Full-time)** |
-| **Rate** | **$50 - $85 / hour** (USD) |
-| **Start Date** | **Immediate** (Within 48 hours) |
-| **Communication** | **Async-first** (Loom videos, GitHub PRs, Notion docs) |
-| **Location** | Kanpur, India (Remote — Global) |
-| **Email** | vijetakarunasharma@gmail.com |
-| **Phone** | +91 93696 93626 |
-
----
-
-<div align="center">
-  <i>"Evaluating AI to make it safer, smarter, and more reliable."</i>
-  <br><br>
-  ⭐ <b>If you find my work useful, consider starring my repositories!</b>
-</div>
+MIT. See [LICENSE](LICENSE).
